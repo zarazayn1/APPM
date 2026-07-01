@@ -1,0 +1,742 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Brightlist — Task Manager</title>
+<style>
+  :root{
+    --cream:#FFF8EE;
+    --ink:#20232B;
+    --coral:#FF6B5B;
+    --teal:#2FBFA4;
+    --sun:#FFC93C;
+    --grape:#7B61FF;
+    --line:#EDE3D2;
+    --card:#FFFFFF;
+    --radius:16px;
+  }
+
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+
+  body{
+    font-family:'Trebuchet MS','Segoe UI',Verdana,sans-serif;
+    background:var(--cream);
+    color:var(--ink);
+    min-height:100vh;
+  }
+
+  /* ---------- Header ---------- */
+  header{
+    padding:28px 32px 18px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    flex-wrap:wrap;
+    gap:12px;
+  }
+
+  .brand{
+    display:flex;
+    align-items:center;
+    gap:12px;
+  }
+
+  .brand-dot{
+    width:34px;height:34px;border-radius:10px;
+    background:linear-gradient(135deg,var(--coral),var(--sun));
+    position:relative;
+    flex-shrink:0;
+    transform:rotate(-6deg);
+  }
+  .brand-dot::after{
+    content:"";
+    position:absolute; top:8px; left:8px;
+    width:18px;height:18px;border-radius:5px;
+    background:var(--cream);
+  }
+
+  .brand h1{
+    font-size:26px;
+    margin:0;
+    letter-spacing:-0.5px;
+  }
+  .brand span{
+    display:block;
+    font-size:12.5px;
+    font-weight:600;
+    color:#8B8375;
+    letter-spacing:0.5px;
+    text-transform:uppercase;
+  }
+
+  .view-toggle{
+    display:flex;
+    background:var(--card);
+    border-radius:999px;
+    padding:4px;
+    box-shadow:0 2px 10px rgba(0,0,0,0.06);
+  }
+  .view-toggle button{
+    border:none;
+    background:transparent;
+    padding:9px 20px;
+    border-radius:999px;
+    font-weight:700;
+    font-size:14px;
+    cursor:pointer;
+    color:#8B8375;
+    transition:all .2s ease;
+  }
+  .view-toggle button.active{
+    background:var(--ink);
+    color:#fff;
+  }
+
+  /* ---------- Layout ---------- */
+  main{
+    display:grid;
+    grid-template-columns:340px 1fr;
+    gap:22px;
+    padding:0 32px 40px;
+    align-items:start;
+  }
+
+  @media (max-width:860px){
+    main{grid-template-columns:1fr;}
+  }
+
+  .card{
+    background:var(--card);
+    border-radius:var(--radius);
+    box-shadow:0 4px 18px rgba(32,35,43,0.06);
+    padding:22px;
+  }
+
+  /* ---------- Add task form ---------- */
+  .add-form h2{
+    margin:0 0 14px;
+    font-size:18px;
+  }
+  .add-form label{
+    display:block;
+    font-size:12px;
+    font-weight:700;
+    color:#8B8375;
+    text-transform:uppercase;
+    letter-spacing:0.4px;
+    margin:14px 0 6px;
+  }
+  .add-form input[type=text],
+  .add-form input[type=date]{
+    width:100%;
+    padding:10px 12px;
+    border-radius:10px;
+    border:2px solid var(--line);
+    font-size:14px;
+    font-family:inherit;
+    background:#FFFCF6;
+    color:var(--ink);
+  }
+  .add-form input:focus{
+    outline:none;
+    border-color:var(--grape);
+  }
+
+  .swatches{
+    display:flex;
+    gap:8px;
+    margin-top:4px;
+  }
+  .swatch{
+    width:30px;height:30px;
+    border-radius:50%;
+    cursor:pointer;
+    border:3px solid transparent;
+    transition:transform .15s ease;
+  }
+  .swatch:hover{transform:scale(1.1);}
+  .swatch.selected{
+    border-color:var(--ink);
+  }
+
+  .priority-row{
+    display:flex;
+    gap:8px;
+  }
+  .priority-row button{
+    flex:1;
+    padding:8px 0;
+    border-radius:10px;
+    border:2px solid var(--line);
+    background:#FFFCF6;
+    font-weight:700;
+    font-size:12.5px;
+    cursor:pointer;
+    color:#8B8375;
+  }
+  .priority-row button.selected{
+    color:#fff;
+    border-color:transparent;
+  }
+  .priority-row button[data-p="low"].selected{background:var(--teal);}
+  .priority-row button[data-p="medium"].selected{background:var(--sun); color:var(--ink);}
+  .priority-row button[data-p="high"].selected{background:var(--coral);}
+
+  .add-btn{
+    margin-top:20px;
+    width:100%;
+    padding:13px;
+    border:none;
+    border-radius:12px;
+    background:var(--ink);
+    color:#fff;
+    font-weight:800;
+    font-size:15px;
+    cursor:pointer;
+    transition:transform .15s ease, background .2s ease;
+  }
+  .add-btn:hover{background:var(--grape); transform:translateY(-1px);}
+
+  /* ---------- Task list panel ---------- */
+  .list-panel{margin-top:18px;}
+  .list-panel h2{
+    margin:0 0 12px;
+    font-size:18px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+  }
+  .list-panel h2 small{
+    font-size:12px;
+    font-weight:600;
+    color:#8B8375;
+    cursor:pointer;
+    text-decoration:underline;
+  }
+
+  .task{
+    display:flex;
+    align-items:flex-start;
+    gap:10px;
+    padding:12px;
+    border-radius:12px;
+    margin-bottom:8px;
+    background:#FFFCF6;
+    border:1px solid var(--line);
+    position:relative;
+  }
+  .task.done{opacity:0.5;}
+  .task.done .task-title{text-decoration:line-through;}
+
+  .check{
+    width:20px;height:20px;
+    border-radius:50%;
+    border:2px solid var(--ink);
+    flex-shrink:0;
+    margin-top:2px;
+    cursor:pointer;
+    display:flex;align-items:center;justify-content:center;
+    font-size:12px;
+    color:transparent;
+  }
+  .task.done .check{
+    background:var(--teal);
+    border-color:var(--teal);
+    color:#fff;
+  }
+
+  .task-body{flex:1; min-width:0;}
+  .task-title{font-weight:700; font-size:14.5px;}
+  .task-meta{
+    display:flex;
+    gap:8px;
+    align-items:center;
+    margin-top:4px;
+    flex-wrap:wrap;
+  }
+  .tag{
+    font-size:11px;
+    font-weight:700;
+    padding:3px 9px;
+    border-radius:999px;
+    color:#fff;
+  }
+  .date-chip{
+    font-size:11.5px;
+    font-weight:600;
+    color:#8B8375;
+  }
+
+  .del-btn{
+    border:none;
+    background:transparent;
+    color:#C9BFA9;
+    cursor:pointer;
+    font-size:16px;
+    line-height:1;
+    padding:4px;
+  }
+  .del-btn:hover{color:var(--coral);}
+
+  .empty-note{
+    color:#8B8375;
+    font-size:13.5px;
+    padding:16px 4px;
+    text-align:center;
+  }
+
+  /* ---------- Calendar ---------- */
+  .cal-header{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    margin-bottom:16px;
+  }
+  .cal-header h2{margin:0; font-size:20px;}
+  .cal-nav{display:flex; gap:8px;}
+  .cal-nav button{
+    width:34px;height:34px;
+    border-radius:10px;
+    border:2px solid var(--line);
+    background:#FFFCF6;
+    font-size:16px;
+    cursor:pointer;
+    font-weight:700;
+  }
+  .cal-nav button:hover{border-color:var(--grape); color:var(--grape);}
+
+  .cal-grid{
+    display:grid;
+    grid-template-columns:repeat(7,1fr);
+    gap:6px;
+  }
+  .cal-dow{
+    text-align:center;
+    font-size:11.5px;
+    font-weight:800;
+    color:#8B8375;
+    text-transform:uppercase;
+    padding-bottom:6px;
+  }
+  .cal-day{
+    aspect-ratio:1/1;
+    border-radius:12px;
+    border:2px solid var(--line);
+    background:#FFFCF6;
+    padding:6px;
+    cursor:pointer;
+    position:relative;
+    display:flex;
+    flex-direction:column;
+    transition:border-color .15s ease, transform .1s ease;
+  }
+  .cal-day:hover{border-color:var(--grape); transform:translateY(-1px);}
+  .cal-day.pad{
+    background:transparent;
+    border-color:transparent;
+    cursor:default;
+  }
+  .cal-day.pad:hover{transform:none;}
+  .cal-day.today{
+    border-color:var(--sun);
+    box-shadow:0 0 0 3px rgba(255,201,60,0.25);
+  }
+  .cal-day.selected{
+    border-color:var(--ink);
+    background:#FFF3E0;
+  }
+  .cal-daynum{
+    font-weight:800;
+    font-size:13.5px;
+  }
+  .cal-dots{
+    display:flex;
+    gap:3px;
+    flex-wrap:wrap;
+    margin-top:auto;
+  }
+  .cal-dot{
+    width:7px;height:7px;
+    border-radius:50%;
+  }
+
+  .legend{
+    display:flex;
+    gap:16px;
+    margin-top:18px;
+    flex-wrap:wrap;
+    font-size:12.5px;
+    color:#8B8375;
+    font-weight:600;
+  }
+  .legend span{display:inline-flex; align-items:center; gap:6px;}
+  .legend i{width:10px;height:10px;border-radius:50%; display:inline-block;}
+
+  footer{
+    text-align:center;
+    padding:14px;
+    color:#B7AF9C;
+    font-size:12px;
+  }
+
+  @media (max-width:520px){
+    header{padding:20px 18px 12px;}
+    main{padding:0 18px 30px; gap:16px;}
+    .cal-daynum{font-size:11px;}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="brand-dot"></div>
+    <div>
+      <h1>Brightlist</h1>
+      <span>plan it, color it, do it</span>
+    </div>
+  </div>
+  <div class="view-toggle">
+    <button id="btn-list" class="active">List</button>
+    <button id="btn-calendar">Calendar</button>
+  </div>
+</header>
+
+<main>
+  <!-- Left column: add form + list -->
+  <div>
+    <div class="card add-form">
+      <h2>Add a task</h2>
+      <label for="task-title">What needs doing?</label>
+      <input type="text" id="task-title" placeholder="e.g. Water the plants">
+
+      <label for="task-date">When?</label>
+      <input type="date" id="task-date">
+
+      <label>Color tag</label>
+      <div class="swatches" id="swatches"></div>
+
+      <label>Priority</label>
+      <div class="priority-row" id="priority-row">
+        <button data-p="low">Low</button>
+        <button data-p="medium" class="selected">Medium</button>
+        <button data-p="high">High</button>
+      </div>
+
+      <button class="add-btn" id="add-btn">Add task</button>
+    </div>
+
+    <div class="card list-panel">
+      <h2>
+        <span id="list-title">All tasks</span>
+        <small id="clear-filter" style="display:none;">show all</small>
+      </h2>
+      <div id="task-list"></div>
+    </div>
+  </div>
+
+  <!-- Right column: calendar (hidden in list view on mobile toggle logic handled by JS) -->
+  <div class="card" id="calendar-card">
+    <div class="cal-header">
+      <h2 id="cal-month-label">Month Year</h2>
+      <div class="cal-nav">
+        <button id="cal-prev">‹</button>
+        <button id="cal-today">•</button>
+        <button id="cal-next">›</button>
+      </div>
+    </div>
+    <div class="cal-grid" id="cal-dow-row"></div>
+    <div class="cal-grid" id="cal-grid" style="margin-top:6px;"></div>
+    <div class="legend" id="legend"></div>
+  </div>
+</main>
+
+<footer>Made with plain HTML, CSS &amp; JS — no frameworks, no fuss.</footer>
+
+<script>
+(function(){
+  const COLORS = [
+    {name:"Coral", hex:"#FF6B5B"},
+    {name:"Teal", hex:"#2FBFA4"},
+    {name:"Sun", hex:"#FFC93C"},
+    {name:"Grape", hex:"#7B61FF"},
+    {name:"Pink", hex:"#FF8FB1"},
+  ];
+
+  let tasks = [];
+  let idCounter = 1;
+  let selectedColor = COLORS[0].hex;
+  let selectedPriority = "medium";
+  let currentView = "list";
+  let calDate = new Date();
+  let selectedDay = null; // "YYYY-MM-DD" or null
+
+  const $ = (sel) => document.querySelector(sel);
+  const todayStr = () => {
+    const d = new Date();
+    return fmt(d);
+  };
+  function fmt(d){
+    const y=d.getFullYear(), m=String(d.getMonth()+1).padStart(2,'0'), da=String(d.getDate()).padStart(2,'0');
+    return `${y}-${m}-${da}`;
+  }
+
+  /* ---------- seed sample tasks ---------- */
+  function seed(){
+    const t = new Date();
+    const iso = (offset)=>{ const d=new Date(t); d.setDate(d.getDate()+offset); return fmt(d); };
+    tasks = [
+      {id:idCounter++, title:"Kickoff project brief", date: iso(0), color:"#7B61FF", priority:"high", done:false},
+      {id:idCounter++, title:"Grocery run", date: iso(0), color:"#2FBFA4", priority:"low", done:false},
+      {id:idCounter++, title:"Team sync call", date: iso(1), color:"#FF6B5B", priority:"medium", done:false},
+      {id:idCounter++, title:"Pay electricity bill", date: iso(3), color:"#FFC93C", priority:"high", done:false},
+      {id:idCounter++, title:"Read 20 pages", date: iso(-1), color:"#FF8FB1", priority:"low", done:true},
+    ];
+  }
+
+  /* ---------- swatches ---------- */
+  function buildSwatches(){
+    const wrap = $("#swatches");
+    wrap.innerHTML = "";
+    COLORS.forEach((c,i)=>{
+      const el = document.createElement("div");
+      el.className = "swatch" + (c.hex===selectedColor ? " selected" : "");
+      el.style.background = c.hex;
+      el.title = c.name;
+      el.addEventListener("click", ()=>{
+        selectedColor = c.hex;
+        buildSwatches();
+      });
+      wrap.appendChild(el);
+    });
+  }
+
+  $("#priority-row").addEventListener("click", (e)=>{
+    const btn = e.target.closest("button");
+    if(!btn) return;
+    selectedPriority = btn.dataset.p;
+    document.querySelectorAll("#priority-row button").forEach(b=>b.classList.remove("selected"));
+    btn.classList.add("selected");
+  });
+
+  /* ---------- add task ---------- */
+  $("#add-btn").addEventListener("click", ()=>{
+    const titleInput = $("#task-title");
+    const dateInput = $("#task-date");
+    const title = titleInput.value.trim();
+    const date = dateInput.value || todayStr();
+    if(!title){
+      titleInput.focus();
+      titleInput.style.borderColor = "#FF6B5B";
+      setTimeout(()=>{ titleInput.style.borderColor=""; }, 900);
+      return;
+    }
+    tasks.push({id:idCounter++, title, date, color:selectedColor, priority:selectedPriority, done:false});
+    titleInput.value = "";
+    dateInput.value = "";
+    renderAll();
+  });
+
+  $("#task-title").addEventListener("keydown", (e)=>{
+    if(e.key === "Enter") $("#add-btn").click();
+  });
+
+  /* ---------- view toggle ---------- */
+  $("#btn-list").addEventListener("click", ()=> setView("list"));
+  $("#btn-calendar").addEventListener("click", ()=> setView("calendar"));
+  function setView(v){
+    currentView = v;
+    $("#btn-list").classList.toggle("active", v==="list");
+    $("#btn-calendar").classList.toggle("active", v==="calendar");
+    document.getElementById("calendar-card").style.display = (v==="calendar" || window.innerWidth>860) ? "block" : "none";
+    renderAll();
+  }
+
+  /* ---------- calendar nav ---------- */
+  $("#cal-prev").addEventListener("click", ()=>{ calDate.setMonth(calDate.getMonth()-1); renderCalendar(); });
+  $("#cal-next").addEventListener("click", ()=>{ calDate.setMonth(calDate.getMonth()+1); renderCalendar(); });
+  $("#cal-today").addEventListener("click", ()=>{ calDate = new Date(); renderCalendar(); });
+  $("#clear-filter").addEventListener("click", ()=>{ selectedDay = null; renderAll(); });
+
+  /* ---------- render task list ---------- */
+  function renderList(){
+    const container = $("#task-list");
+    container.innerHTML = "";
+    let list = tasks.slice();
+
+    if(selectedDay){
+      list = list.filter(t=>t.date === selectedDay);
+      $("#list-title").textContent = prettyDate(selectedDay);
+      $("#clear-filter").style.display = "inline";
+    } else {
+      $("#list-title").textContent = "All tasks";
+      $("#clear-filter").style.display = "none";
+    }
+
+    list.sort((a,b)=>{
+      if(a.done !== b.done) return a.done ? 1 : -1;
+      return a.date.localeCompare(b.date);
+    });
+
+    if(list.length === 0){
+      const p = document.createElement("div");
+      p.className = "empty-note";
+      p.textContent = selectedDay ? "Nothing planned for this day. Add something above!" : "No tasks yet — add your first one above.";
+      container.appendChild(p);
+      return;
+    }
+
+    list.forEach(t=>{
+      const row = document.createElement("div");
+      row.className = "task" + (t.done ? " done" : "");
+
+      const check = document.createElement("div");
+      check.className = "check";
+      check.textContent = "✓";
+      check.addEventListener("click", ()=>{ t.done = !t.done; renderAll(); });
+
+      const body = document.createElement("div");
+      body.className = "task-body";
+
+      const title = document.createElement("div");
+      title.className = "task-title";
+      title.textContent = t.title;
+
+      const meta = document.createElement("div");
+      meta.className = "task-meta";
+
+      const tag = document.createElement("span");
+      tag.className = "tag";
+      tag.style.background = t.color;
+      tag.textContent = t.priority;
+
+      const dateChip = document.createElement("span");
+      dateChip.className = "date-chip";
+      dateChip.textContent = prettyDate(t.date);
+
+      meta.appendChild(tag);
+      meta.appendChild(dateChip);
+      body.appendChild(title);
+      body.appendChild(meta);
+
+      const del = document.createElement("button");
+      del.className = "del-btn";
+      del.textContent = "✕";
+      del.title = "Delete task";
+      del.addEventListener("click", ()=>{
+        tasks = tasks.filter(x=>x.id !== t.id);
+        renderAll();
+      });
+
+      row.appendChild(check);
+      row.appendChild(body);
+      row.appendChild(del);
+      container.appendChild(row);
+    });
+  }
+
+  function prettyDate(iso){
+    const [y,m,d] = iso.split("-").map(Number);
+    const dt = new Date(y, m-1, d);
+    return dt.toLocaleDateString(undefined, {weekday:'short', month:'short', day:'numeric'});
+  }
+
+  /* ---------- render calendar ---------- */
+  const DOW = ["S","M","T","W","T","F","S"];
+  function renderCalendar(){
+    const label = calDate.toLocaleDateString(undefined, {month:'long', year:'numeric'});
+    $("#cal-month-label").textContent = label;
+
+    const dowRow = $("#cal-dow-row");
+    dowRow.innerHTML = "";
+    DOW.forEach(d=>{
+      const el = document.createElement("div");
+      el.className = "cal-dow";
+      el.textContent = d;
+      dowRow.appendChild(el);
+    });
+
+    const grid = $("#cal-grid");
+    grid.innerHTML = "";
+
+    const year = calDate.getFullYear();
+    const month = calDate.getMonth();
+    const firstDay = new Date(year, month, 1).getDay();
+    const daysInMonth = new Date(year, month+1, 0).getDate();
+    const today = todayStr();
+
+    for(let i=0;i<firstDay;i++){
+      const pad = document.createElement("div");
+      pad.className = "cal-day pad";
+      grid.appendChild(pad);
+    }
+
+    for(let day=1; day<=daysInMonth; day++){
+      const iso = fmt(new Date(year, month, day));
+      const cell = document.createElement("div");
+      cell.className = "cal-day";
+      if(iso === today) cell.classList.add("today");
+      if(iso === selectedDay) cell.classList.add("selected");
+
+      const num = document.createElement("div");
+      num.className = "cal-daynum";
+      num.textContent = day;
+      cell.appendChild(num);
+
+      const dayTasks = tasks.filter(t=>t.date === iso);
+      if(dayTasks.length){
+        const dots = document.createElement("div");
+        dots.className = "cal-dots";
+        dayTasks.slice(0,5).forEach(t=>{
+          const dot = document.createElement("div");
+          dot.className = "cal-dot";
+          dot.style.background = t.color;
+          dots.appendChild(dot);
+        });
+        cell.appendChild(dots);
+      }
+
+      cell.addEventListener("click", ()=>{
+        selectedDay = (selectedDay === iso) ? null : iso;
+        renderAll();
+      });
+
+      grid.appendChild(cell);
+    }
+
+    renderLegend();
+  }
+
+  function renderLegend(){
+    const legend = $("#legend");
+    legend.innerHTML = "";
+    const info = [
+      {label:"Low priority", color: null},
+    ];
+    const wrap = document.createElement("span");
+    wrap.innerHTML = `<i style="background:${COLORS[1].hex}"></i> pick any color as a category tag`;
+    legend.appendChild(wrap);
+  }
+
+  /* ---------- render all ---------- */
+  function renderAll(){
+    renderList();
+    renderCalendar();
+  }
+
+  window.addEventListener("resize", ()=>{
+    document.getElementById("calendar-card").style.display =
+      (currentView==="calendar" || window.innerWidth>860) ? "block" : "none";
+  });
+
+  /* ---------- init ---------- */
+  seed();
+  buildSwatches();
+  setView("list");
+})();
+</script>
+
+</body>
+</html>
